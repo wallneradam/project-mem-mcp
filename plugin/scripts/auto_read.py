@@ -43,7 +43,7 @@ DEFAULT TO SAVE. Under-saving silently starves future sessions of context — th
     * Recent Sessions (SAVE): high-level session state, 1-2 lines per task. E.g. '- 2026-04-16: Replaced bare "memory" with "project memory" across plugin+docs.'
     * Changelog (DO NOT SAVE): per-commit code-change lists. E.g. 'Fixed null ptr in foo.py; added field X to Y.' — git log owns this.
 
-- Do NOT save: per-commit changelog entries (see above), info already in CLAUDE.md files, obvious things derivable from code or file names, temporary debugging state, sensitive data (passwords, tokens, emails).
+- Do NOT save: per-commit changelog entries (see above), commit/push/publish status ('not yet committed', 'needs PyPI publish', 'not pushed' — git owns whether something is committed/pushed; recording it makes future agents chase what to commit instead of doing the work), info already in CLAUDE.md files, obvious things derivable from code or file names, temporary debugging state, sensitive data (passwords, tokens, emails).
 
 - Mechanics: update_project_memory with SEARCH/REPLACE blocks for incremental changes; set_project_memory only for new projects or complete rewrites. All content in English. MCP tool names may have prefix like mcp__plugin_project-mem_project-mem-mcp__."""
 

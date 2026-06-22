@@ -74,8 +74,10 @@ surprising behavior, external dependency quirks, integration notes. After any
 non-trivial task, prepend 1-2 lines to a "## Recent Sessions" section, newest
 first, format: "- YYYY-MM-DD: <what was done/decided>.".
 
-Skip: per-commit changelogs (git history owns that), facts already in
-CLAUDE.md / AGENTS.md, code-obvious info, secrets, ephemeral state.
+Skip: per-commit changelogs and commit/push/publish status (git owns both —
+"not yet committed" / "needs publish" tails only distract future sessions into
+chasing VCS chores), facts already in CLAUDE.md / AGENTS.md, code-obvious info,
+secrets, ephemeral state.
 All content in English.
 """
 )

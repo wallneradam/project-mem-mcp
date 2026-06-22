@@ -41,7 +41,7 @@ When in doubt: if a fact is reconstructible from the code, the git log, or a CLA
 ## Rules
 
 1. REMOVE information that is stale, superseded, reversed, or contradicted by current state.
-2. REMOVE content reconstructible from code, file structure, git log, or CLAUDE.md. MEMORY.md only earns its place for non-obvious *why*, gotchas, integration quirks, and active work context.
+2. REMOVE content reconstructible from code, file structure, git log, or CLAUDE.md. MEMORY.md only earns its place for non-obvious *why*, gotchas, integration quirks, and active work context. STRIP commit/push/publish status from every entry ("not yet committed", "needs PyPI publish", "not pushed" tails) — git owns it, and it misleads future sessions into chasing what to commit/push; keep only what was done/decided.
 3. REMOVE completed task details from any "Current Work" section, but first extract any durable lesson and promote it (in compressed form) to `## Lessons Learned`.
 4. MERGE aggressively. Adjacent same-topic entries in Lessons Learned collapse into a single denser entry. Near-duplicates merge — do not preserve both phrasings.
 5. COMPRESS long entries to essence. A multi-paragraph Lessons Learned entry that narrates investigation + diagnosis + fix gets compressed to: the rule/gotcha, one short *why* line, and (where useful) a pointer to a git commit or file path. The play-by-play belongs in git, not here.

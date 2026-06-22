@@ -17,8 +17,9 @@ description: >
   completion: multi-step edit, design decision, unexpected debugging, refactor,
   investigated answer, or user pause ("ennyi mára", "jó így", "folytatjuk").
   Recent Sessions ≠ per-commit changelog (git owns that). Skip: CLAUDE.md
-  duplicates, code-obvious facts, temp state, secrets, simple questions, read-only
-  work.
+  duplicates, code-obvious facts, commit/push/publish status (git owns it; it
+  distracts future agents into chasing VCS chores), temp state, secrets, simple
+  questions, read-only work.
 tools: mcp__*__get_project_memory, mcp__*__set_project_memory, mcp__*__update_project_memory
 ---
 
@@ -96,7 +97,8 @@ Entry format (one line, ~15-25 words):
 - YYYY-MM-DD: <what was done / decided / left half-done>. Next: <optional next step>.
 ```
 
-Focus on **state and decisions**, not file-by-file changes (those are in git diff).
+Focus on **state and decisions**, not file-by-file changes (those are in git diff)
+and never the commit/push/publish status (ephemeral — git owns it).
 Examples:
 - `2026-04-14: Added Recent Sessions section to project memory skill + dream protocol. Next: test dream consolidation on old entries.`
 - `2026-04-10: Tried switching to unified diff patches — reverted, SEARCH/REPLACE is more reliable.`
@@ -113,6 +115,10 @@ Keep the list ordered newest-first. Cap at ~10 entries — the dream protocol co
       `- 2026-04-16: Replaced bare "memory" with "project memory" across plugin+docs.`
     - DO NOT SAVE (changelog, per-commit code-change list):
       `Fixed null ptr in foo.py; added field X to Y.`
+- **Commit / push / publish status** ("not yet committed", "needs PyPI publish",
+  "not pushed") — ephemeral; git owns whether something is committed or pushed.
+  Recording it misleads future sessions into chasing what to commit/push instead
+  of doing the work. Describe *what was done*, never its VCS/release status.
 - Completed task details in "Current Work" — extract the lesson, delete the task info
 - Anything obvious from file names, code structure, or standard conventions
 - Temporary debugging state or session-specific notes
