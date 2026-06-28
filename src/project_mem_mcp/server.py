@@ -163,16 +163,24 @@ def _atomic_write(target: Path, content: str) -> None:
     os.replace(). A reader (or a crash) never sees a half-written file — it sees
     either the old or the new complete file. The temp file shares the target's
     directory so os.replace stays a same-filesystem atomic rename.
+
+    Symlinks are followed: if `target` is a symlink we replace the file it points
+    to and leave the link itself intact. Without this, os.replace would swap the
+    link for a regular file — destroying the symlink and stranding its real
+    target stale (reads via open() follow the link, so write must match). The
+    temp file is created next to the *resolved* target so the rename stays a
+    same-filesystem atomic replace of the real file.
     """
+    real_target = Path(os.path.realpath(target))
     fd, tmp = tempfile.mkstemp(
-        dir=str(target.parent), prefix=f".{target.name}.", suffix=".tmp"
+        dir=str(real_target.parent), prefix=f".{real_target.name}.", suffix=".tmp"
     )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(content)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, str(target))
+        os.replace(tmp, str(real_target))
     except BaseException:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
