@@ -96,8 +96,19 @@ search_project_memory(
 Overwrites the entire `MEMORY.md`. Use when creating a new project memory or when patches fail.
 
 ```
-set_project_memory(project_path: str, project_info: str)
+set_project_memory(
+    project_path: str,
+    project_info: str | None = None,
+    project_info_file: str | None = None,
+)
 ```
+
+Content comes from exactly one of the two sources: `project_info` is the literal
+Markdown text; `project_info_file` is an absolute path to a UTF-8 file the server
+reads itself — preferred for large rewrites drafted to a file, since the content
+need not be re-emitted as a parameter. Parameters are never shell-expanded, so
+`$(cat draft.md)` inside `project_info` does not work (the server rejects
+payloads that look like unexpanded substitutions).
 
 ### update_project_memory
 

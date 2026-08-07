@@ -66,7 +66,9 @@ Tools:
 - update_project_memory: default for changes. ONE SEARCH/REPLACE block per call,
   SEARCH text must match exactly once.
 - set_project_memory: new projects or full rewrites only — overwrites the whole
-  file.
+  file. Content via project_info (literal text) OR project_info_file (absolute
+  path to a drafted file the server reads itself — use this for large rewrites;
+  parameters are never shell-expanded, `$(cat ...)` does not work).
 
 Save proactively, mid-task, without waiting for permission, when you discover:
 architecture decisions and WHY, non-obvious patterns or conventions, gotchas,
@@ -378,11 +380,50 @@ def get_project_memory(
     return content
 
 
+# A payload that is nothing but `$(...)` or `` `...` `` on a single line means the
+# caller expected shell command substitution — but MCP tool parameters are literal
+# strings that no shell ever expands.
+_SHELL_SUBSTITUTION_RE = re.compile(r"\$\([^\n]*\)|`[^\n]*`")
+
+
+def _reject_unexpanded_shell(
+    text: str, param_name: str, whole_file: bool = False, hint: str = ""
+) -> None:
+    """
+    Reject payloads that are an unexpanded shell command substitution.
+
+    Observed failure: a consolidation agent drafts the new MEMORY.md in a
+    scratchpad file, then passes `$(cat /path/to/draft.md)` as `project_info`,
+    expecting expansion. The literal string would replace the whole file,
+    destroying the project memory. Fail loudly instead of writing it.
+
+    :param whole_file: Stricter mode for whole-file payloads — any content
+        starting with `$(` is rejected, not just a lone substitution line.
+    :param hint: Appended to the error message (e.g. pointing at an
+        alternative parameter that serves the caller's real intent).
+    :raises ValueError: If the payload looks like an unexpanded substitution
+    """
+    stripped = text.strip()
+    suspicious = bool(_SHELL_SUBSTITUTION_RE.fullmatch(stripped))
+    if whole_file and stripped.startswith("$("):
+        suspicious = True
+    if suspicious:
+        raise ValueError(
+            f"{param_name} looks like an unexpanded shell command substitution "
+            f"({stripped[:120]!r}). MCP tool parameters are NOT shell-expanded — "
+            "`$(...)` and backticks are written to MEMORY.md verbatim, which would "
+            "destroy the project memory. If the content lives in a draft file, read "
+            f"that file yourself and pass its full literal text as {param_name}."
+            + hint
+        )
+
+
 @mcp.tool()
 def set_project_memory(
     project_path: Annotated[str, Field(description="The full path to the project directory")],
-    project_info: Annotated[str, Field(description="Complete project information in Markdown format")],
+    project_info: Annotated[str | None, Field(description="Complete project information in Markdown format. Literal text — MCP parameters are never shell-expanded, so `$(cat ...)` does NOT work here; to send a file's content, use project_info_file instead")] = None,
     bump_last_dream: Annotated[bool, Field(description="If True, set `last_dream:` in YAML frontmatter to current UTC ISO timestamp (idempotent; creates frontmatter if absent; preserves other keys)")] = False,
+    project_info_file: Annotated[str | None, Field(description="Absolute path to a UTF-8 text file whose entire content becomes the new project memory — the server reads the file itself, so large content need not be re-emitted as a parameter. Use INSTEAD of project_info when the new memory was drafted to a file (e.g. a scratchpad draft). Exactly one of project_info / project_info_file must be provided")] = None,
 ):
     """
     Set the whole project memory for the given project path in Markdown format.
@@ -390,12 +431,18 @@ def set_project_memory(
     Use when creating a new project memory file, completely replacing an existing one,
     or when `update_project_memory` fails to apply patches.
 
+    The new content comes from exactly one of two sources: `project_info` (the
+    literal Markdown text) or `project_info_file` (an absolute path to a UTF-8
+    file the server reads itself — preferred when the content was drafted to a
+    file, since it avoids re-emitting large text as a parameter).
+
     If the existing MEMORY.md has a YAML frontmatter block (e.g. `last_dream:`)
-    and the new `project_info` does not, the old frontmatter is preserved
+    and the new content does not, the old frontmatter is preserved
     automatically — callers do not need to know about it.
 
-    :raises FileNotFoundError: If the project path doesn't exist
+    :raises FileNotFoundError: If the project path doesn't exist, or project_info_file is missing
     :raises PermissionError: If the project path is not in allowed directories
+    :raises ValueError: If both or neither content sources are given, or the content is invalid
     """
     pp = Path(project_path).resolve()
     if not pp.exists() or not pp.is_dir():
@@ -404,6 +451,44 @@ def set_project_memory(
         raise PermissionError(f"Project path {project_path} is not in allowed directories")
 
     memory_file = pp / MEMORY_FILE
+
+    if (project_info is None) == (project_info_file is None):
+        raise ValueError(
+            "Provide exactly one of project_info (literal Markdown text) or "
+            "project_info_file (absolute path to a UTF-8 file to read the content from)."
+        )
+
+    if project_info_file is not None:
+        src = Path(project_info_file)
+        if not src.is_absolute():
+            raise ValueError(
+                f"project_info_file must be an absolute path, got {project_info_file!r}."
+            )
+        if not src.is_file():
+            raise FileNotFoundError(
+                f"project_info_file {project_info_file} does not exist or is not a regular file."
+            )
+        try:
+            project_info = src.read_text(encoding="utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(
+                f"project_info_file {project_info_file} is not valid UTF-8 text: {exc}"
+            ) from None
+        if not project_info.strip():
+            raise ValueError(
+                f"project_info_file {project_info_file} is empty — refusing to blank "
+                "the project memory. Check that you passed the right path."
+            )
+    else:
+        _reject_unexpanded_shell(
+            project_info,
+            "project_info",
+            whole_file=True,
+            hint=(
+                " Or better: pass the draft file's absolute path as project_info_file "
+                "and the server reads it itself."
+            ),
+        )
 
     # MCP owns `last_dream:` — strip any caller-written value before merging.
     new_content = _strip_last_dream(project_info)
@@ -621,6 +706,7 @@ def update_project_memory(
     # Parse the single block — depends only on patch_content, so do it before
     # taking the lock (a malformed-patch error need not serialize behind writers).
     search_text, replace_text = parse_single_block(patch_content)
+    _reject_unexpanded_shell(replace_text, "the REPLACE text")
 
     with _memory_lock(memory_file):
         # Read the current file content (inside the lock so the match check and

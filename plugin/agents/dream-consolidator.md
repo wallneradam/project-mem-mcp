@@ -80,13 +80,17 @@ The dominant cost of a dream is output-token generation, and the two writeback t
 - **Incremental patches** (`update_project_memory`) — cost ≈ Σ(SEARCH + REPLACE) across all patches. Cheap ONLY when you touch little: steady-state maintenance on an already-healthy file (append a session, tighten a few bullets, most text unchanged). On a bloated file patches are PESSIMAL — every SEARCH must quote the verbatim bulky old text you are trying to delete, so a 180KB→50KB shrink via patches costs ~4-5× the same shrink via one rewrite.
 
 **Decision rule:**
-- File bloated (> ~50KB — every hook-triggered dream) and you intend a ~30% cut → **use `set_project_memory` (full rewrite)**. Build the entire consolidated file in context, emit it once with `bump_last_dream=True`. This is now the expected path for triggered dreams, not a fallback.
+- File bloated (> ~50KB — every hook-triggered dream) and you intend a ~30% cut → **use `set_project_memory` (full rewrite)**. Draft the consolidated file in a scratchpad file, then pass its path via `project_info_file` with `bump_last_dream=True` — the server reads the draft itself. This is now the expected path for triggered dreams, not a fallback.
 - File already healthy, only minor nudges → use incremental patches (below).
 - When in doubt on a bloated file → rewrite. The old "patches are the default" guidance applied to steady-state maintenance; it is the wrong tool for the aggressive consolidation a bloated file needs.
 
 ### Full rewrite (`set_project_memory`) — the aggressive-shrink path
 
-Reassemble the whole consolidated MEMORY.md in context and call `set_project_memory(project_path, project_info=<full new content>, bump_last_dream=True)` once. Do NOT include the `---\nlast_dream: ...\n---` frontmatter in `project_info` — the server owns it and `bump_last_dream` refreshes it. The server preserves/splices the frontmatter automatically. One call, small output (the shrunk file), timestamp bumped — done.
+Draft the consolidated MEMORY.md in a scratchpad file (iterate there, measure size with `wc -c` against the target), then hand the server the FILE, not the text: call `set_project_memory(project_path, project_info_file=<absolute path to the draft>, bump_last_dream=True)` once. The server reads the draft itself — you never re-emit its content as a parameter, which makes this the cheapest writeback there is. Do NOT include the `---\nlast_dream: ...\n---` frontmatter in the draft — the server owns it and `bump_last_dream` refreshes it; existing frontmatter is preserved/spliced automatically. One call, near-zero output, timestamp bumped — done.
+
+If you assembled the new content in context instead of a file, pass it as `project_info` — but know that **MCP tool parameters are literal strings; there is NO shell**. `$(cat draft.md)`, backticks, or a bare file path inside `project_info` do NOT insert a file's content — the raw string itself would become the new MEMORY.md, destroying the project memory. The server rejects payloads that look like unexpanded substitutions, but do not rely on that guard: content drafted to a file goes through `project_info_file`, literal text goes through `project_info`, never mix the two.
+
+**Verify the write before finishing:** after the `set_project_memory` call, call `get_project_memory(project_path, head_only=True)` and confirm `size_bytes` is in the same ballpark as your consolidated draft. If it is a few hundred bytes — or otherwise wildly off — the write went wrong; fix it immediately.
 
 ### Incremental patches (`update_project_memory`) — the steady-state path
 

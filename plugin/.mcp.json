@@ -1,6 +1,6 @@
 {
   "project-mem-mcp": {
     "command": "uvx",
-    "args": ["project-mem-mcp@0.4.12"]
+    "args": ["project-mem-mcp@0.4.13"]
   }
 }
