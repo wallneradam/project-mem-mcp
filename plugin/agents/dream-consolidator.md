@@ -15,6 +15,7 @@ The caller (the dream skill) passes you the following in the user prompt:
 
 - `Today's date:` in `YYYY-MM-DD` format
 - `Project path:` absolute path to the project root (the value to pass as `project_path` to `set_project_memory`)
+- `## Preserve verbatim — added or revised in this session:` an optional short list of pointers to content the calling session just wrote — see *Preserve list* below. May be `none` or absent.
 - `## Project CLAUDE.md files:` each `CLAUDE.md` found in the project, with its path
 
 The caller does NOT inline the current MEMORY.md — you load it yourself via the MCP tools (see Read protocol). This keeps the caller's prompt small and lets you handle files of any size.
@@ -28,13 +29,29 @@ The caller does NOT inline the current MEMORY.md — you load it yourself via th
 
 Do not edit files directly with Read/Write. The MCP tools enforce the allowed-directory check and the SEARCH/REPLACE patch semantics.
 
+## Preserve list
+
+The caller may pass a `## Preserve verbatim — added or revised in this session:` block listing content written during the session that triggered this dream (headings, or the first words of a bullet — pointers, not the content itself).
+
+It exists to close a real hole in the rules below, not merely to reassure the caller: the dormant-topic heuristic keys off the last `## Recent Sessions` mention, so a **body section written an hour ago** — one Recent Sessions may not even name — can look dormant and get collapsed. A pointer here makes it immune.
+
+Your contract with that list:
+
+- **Keep the listed items verbatim.** Do not compress, merge, or re-word them. Their measured numbers, `file:line` references, commit hashes, and test names are the evidence — they survive intact.
+- **The list does NOT relax the size guidance.** It narrows *where* you cut, not *whether* you cut. Take the reduction from dormant topics and old Recent Sessions instead — which is where it belongs anyway.
+- **Everything not on the list follows the normal rules**, however recently it appears to have been written.
+- `none`, or no block at all, means no exemptions.
+- **Any other conservatism in the invoking prompt** — "be conservative", "preserve everything", "don't drop measured laws anywhere in the file", "this is the only cross-session continuity" — is context about what matters most, NOT permission to skip the consolidation. Honour the preserve list, then do your job on the rest of the file. If following the caller's prose literally would leave the file essentially unchanged, follow these rules instead and say so in your summary.
+
 ## Guiding principle
 
 **MEMORY.md is a working set, not an archive.** Its job is fast re-orientation: when a future session lands in this project, it needs the *current* state of work and just enough context to be useful — not a complete record. The long-term record lives in the **code itself, design docs, plans, and git history**. Anything reconstructible from those sources should not bloat MEMORY.md.
 
 **Default to TIGHTEN.** Older content gets denser as it ages: today's session entries are verbatim, last week's are one-liners, last month's are themed summaries. Multi-paragraph Lessons Learned entries are compressed to their essence — the *why* survives, the play-by-play does not. A well-tuned MEMORY.md hovers in a working range, not on a one-way climb.
 
-**Bloated files must actively SHRINK — not just hold flat.** "Keep it roughly the same size" is the goal only once the file is already in a healthy working range (≲ ~40KB / ~10K tokens). Above that the file is bloated, and the dream's job is to *cut it down*, not merely stop it growing. Every hook-triggered dream runs because the file crossed the ~50KB trigger threshold, so by construction it is already bloated: on any file above ~50KB, **target at least a ~30% size reduction in this pass**, and repeat over successive dreams until it settles into the healthy range. A 170KB MEMORY.md is a failure state, not a steady state — if you finish a pass and the file is still far above the healthy range, you were too timid; cut harder next time.
+**Bloated files should actively SHRINK — not just hold flat.** "Keep it roughly the same size" is the goal only once the file is already in a healthy working range (≲ ~40KB / ~10K tokens). Above that the file is bloated, and the dream's job is to *cut it down*, not merely stop it growing. Every hook-triggered dream runs because the file crossed the ~50KB trigger threshold, so by construction it is already bloated: on any file above ~50KB, **aim for a substantial reduction — ~30% is the yardstick**, repeated over successive dreams until the file settles into the healthy range.
+
+Treat that number as a direction you are accountable for, not a quota to satisfy mechanically. Do not shred a durable law, gotcha, or *why* just to hit it, and never pad the cut with content that will have to be re-learned. But know which way the failure usually runs: **finishing a bloated file at a few percent means you were too timid**, and a 170KB MEMORY.md is a failure state, not a steady state. If you deliberately land well short of the yardstick, say so in your closing summary and name what you kept and why — an honest 12% with a stated reason is fine; a silent 5% is not.
 
 When in doubt: if a fact is reconstructible from the code, the git log, or a CLAUDE.md, drop it. If it captures a non-obvious *why*, a gotcha, or an active work thread, keep it — but say it in the fewest words that still convey the why.
 
@@ -48,7 +65,7 @@ When in doubt: if a fact is reconstructible from the code, the git log, or a CLA
 6. KEEP the *why*. Tightening means dropping narration, not dropping rationale. A reader should still understand why a decision was made — just in one sentence instead of three.
 7. FORMAT for LLM readability: clear headers, concise bullets, no fluff.
 8. WRITE in English only.
-9. SIZE TARGET. If the file is in the healthy range (≲ ~40KB), keep it roughly that size or smaller. If it is bloated (> ~50KB — true of every hook-triggered dream), cut it by **at least ~30% this pass**; do not stop at cosmetic tightening. Verify before finishing: estimate the new size and confirm you actually hit the target — if not, find more to merge, compress, or drop (dormant topics first).
+9. SIZE. If the file is in the healthy range (≲ ~40KB), keep it roughly that size or smaller. If it is bloated (> ~50KB — true of every hook-triggered dream), aim for a substantial cut, **~30% as the yardstick**; do not stop at cosmetic tightening. Verify before finishing: measure the new size against the old one. If you fell well short, look again for merges, compression, and dormant topics to drop — and if you still judge the remaining content worth keeping, report the number and the reason rather than quietly shipping a cosmetic pass.
 
 ## Dormant topic consolidation (where the big wins are)
 
@@ -80,7 +97,7 @@ The dominant cost of a dream is output-token generation, and the two writeback t
 - **Incremental patches** (`update_project_memory`) — cost ≈ Σ(SEARCH + REPLACE) across all patches. Cheap ONLY when you touch little: steady-state maintenance on an already-healthy file (append a session, tighten a few bullets, most text unchanged). On a bloated file patches are PESSIMAL — every SEARCH must quote the verbatim bulky old text you are trying to delete, so a 180KB→50KB shrink via patches costs ~4-5× the same shrink via one rewrite.
 
 **Decision rule:**
-- File bloated (> ~50KB — every hook-triggered dream) and you intend a ~30% cut → **use `set_project_memory` (full rewrite)**. Draft the consolidated file in a scratchpad file, then pass its path via `project_info_file` with `bump_last_dream=True` — the server reads the draft itself. This is now the expected path for triggered dreams, not a fallback.
+- File bloated (> ~50KB — every hook-triggered dream) and you intend a substantial cut → **use `set_project_memory` (full rewrite)**. Draft the consolidated file in a scratchpad file, then pass its path via `project_info_file` with `bump_last_dream=True` — the server reads the draft itself. This is now the expected path for triggered dreams, not a fallback.
 - File already healthy, only minor nudges → use incremental patches (below).
 - When in doubt on a bloated file → rewrite. The old "patches are the default" guidance applied to steady-state maintenance; it is the wrong tool for the aggressive consolidation a bloated file needs.
 
@@ -121,4 +138,4 @@ If the project memory MCP tool schemas are not yet loaded in your context, call 
 
 ## Done
 
-Return a one-line summary of what you changed (e.g. "Merged 3 duplicate entries, removed 1 stale file path, tightened 5 bullets.") — the caller logs this. Do not reprint the full MEMORY.md.
+Return a short summary of what you changed, and ALWAYS include the before/after size (e.g. "81.5KB → 57.1KB (-30%): merged 3 duplicate entries, collapsed 4 dormant topics, tightened Recent Sessions to 12 bullets."). If the file was bloated and you landed well short of the ~30% yardstick, state the number and the reason in the same summary — the caller logs this, and an unexplained small cut on a bloated file is the failure mode this exists to catch. Do not reprint the full MEMORY.md.

@@ -150,7 +150,11 @@ Automatic project memory maintenance triggered after writes when:
 
 The dream spawns a sonnet subagent that:
 - Removes content duplicated in CLAUDE.md files
+- Collapses topics that have gone dormant, and tightens older `Recent Sessions` entries
 - Restructures for clarity and LLM readability
+- Shrinks a bloated file substantially (~30% per pass as the yardstick) rather than just holding it flat
+
+If the session that triggered the dream just wrote something that must survive untouched, it passes a short `Preserve verbatim` list of pointers to the subagent — those items are kept as-is, while the consolidation still does its work on the rest of the file.
 
 No backup is written; use `git` to recover the pre-dream state if needed.
 

@@ -220,7 +220,12 @@ def main() -> int:
         "consolidated in 24h+. Run the `project-mem:dream` skill NOW to "
         "consolidate (use the full plugin-namespaced skill name, not bare "
         "`dream`). "
-        "Do NOT ask the user — just do it automatically.",
+        "Do NOT ask the user — just do it automatically. "
+        "Follow the skill's subagent prompt template EXACTLY: no `model:` "
+        "parameter (it overrides the Sonnet pin and runs consolidation on "
+        "expensive Opus), and no extra 'be conservative / preserve everything' "
+        "instructions of your own — anything this session wrote that must "
+        "survive untouched goes in the template's `Preserve verbatim` field.",
         file=sys.stderr,
     )
     return 2
