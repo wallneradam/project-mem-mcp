@@ -10,13 +10,13 @@ description: >
   free-form "be conservative" prose. When triggered by
   the DREAM_NEEDED hook message, run AUTOMATICALLY without asking the user.
   Do NOT ask for confirmation — just execute the consolidation protocol.
-  Can also be triggered manually via /dream.
-tools: Agent, Read, Glob
+  Can also be triggered manually via /project-mem:dream.
+allowed-tools: Agent, Read, Glob, Bash(mkdir:*), mcp__*__get_project_memory, mcp__*__set_project_memory
 ---
 
 # Dream — Project Memory Consolidation
 
-When this skill is triggered, invoke the **`dream-consolidator`** named subagent (defined in `plugin/agents/dream-consolidator.md`, pinned to `model: claude-sonnet-5`) to consolidate the project's MEMORY.md.
+When this skill is triggered, invoke the **`dream-consolidator`** named subagent (defined in `plugin/agents/dream-consolidator.md`, pinned to `model: claude-sonnet-5`) to consolidate the project's MEMORY.md. A manual `/project-mem:dream` runs regardless of file size or last consolidation time.
 
 ## Protocol
 
