@@ -1,7 +1,7 @@
 ---
 name: dream-consolidator
 description: Consolidates a project's MEMORY.md by removing genuinely stale entries, merging near-duplicates, and tightening wording while preserving content. Invoked by the dream skill.
-model: claude-sonnet-5
+model: claude-sonnet-5-5
 effort: medium
 ---
 
