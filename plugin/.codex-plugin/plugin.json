@@ -1,0 +1,8 @@
+{
+  "name": "project-mem",
+  "version": "0.4.31",
+  "description": "Persistent project memory with automatic consolidation",
+  "skills": "./codex-skills/",
+  "hooks": "./hooks/codex.json",
+  "mcpServers": "./.mcp.json"
+}

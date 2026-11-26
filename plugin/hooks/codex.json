@@ -1,0 +1,50 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python \"${PLUGIN_ROOT}/scripts/codex_hooks.py\" prime",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python \"${PLUGIN_ROOT}/scripts/codex_hooks.py\" read",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python \"${PLUGIN_ROOT}/scripts/codex_hooks.py\" guard",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^mcp__.*project[-_]mem.*__(set|update)_project_memory$"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-project --quiet python \"${PLUGIN_ROOT}/scripts/codex_hooks.py\" dream",
+            "timeout": 5
+          }
+        ],
+        "matcher": "^mcp__.*project[-_]mem.*__(set|update)_project_memory$"
+      }
+    ]
+  }
+}

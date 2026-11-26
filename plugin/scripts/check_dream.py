@@ -189,31 +189,36 @@ def release_dream_lock(project_dir: str) -> None:
         pass
 
 
-def main() -> int:
-    project_dir = os.environ.get("CLAUDE_PROJECT_DIR")
-    if not project_dir:
-        return 0
-
+def dream_needed(project_dir: str) -> int | None:
     memory_file = Path(project_dir) / "MEMORY.md"
     if not memory_file.is_file():
-        return 0
+        return None
 
     try:
         file_size = memory_file.stat().st_size
     except OSError:
-        return 0
+        return None
 
     if file_size < SIZE_THRESHOLD:
         release_dream_lock(project_dir)  # a prior dream may have shrunk it past threshold
-        return 0
+        return None
 
     last_dream = read_last_dream(memory_file)
     if last_dream and (time.time() - last_dream) < DREAM_INTERVAL:
         release_dream_lock(project_dir)  # the dream that held the lock has written; window closed
-        return 0
+        return None
 
     if not acquire_dream_lock(project_dir):
-        return 0  # another session is already dreaming on this project
+        return None  # another session is already dreaming on this project
+
+    return file_size
+
+
+def main() -> int:
+    project_dir = os.environ.get("CLAUDE_PROJECT_DIR")
+    file_size = dream_needed(project_dir) if project_dir else None
+    if file_size is None:
+        return 0
 
     print(
         f"DREAM_NEEDED: Project memory is {file_size} bytes and hasn't been "

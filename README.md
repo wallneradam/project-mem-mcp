@@ -175,3 +175,22 @@ The last-dream timestamp is stored as `last_dream:` inside a YAML frontmatter bl
 ## License
 
 MIT
+
+### Codex plugin
+
+Open this checkout as a trusted project in Codex and install **project-mem** from
+the **project-memory** local marketplace. Review and trust its hooks in the
+client. In the CLI, run these commands from the checkout:
+
+```sh
+codex plugin marketplace add "$PWD"
+codex plugin add project-mem@project-memory
+```
+
+The plugin bundles the MCP server, loads project memory on the first
+prompt, and primes the session to save durable discoveries as they happen.
+
+Invoke the plugin's `dream` skill manually, or let the post-write hook trigger
+it at 50 KiB when the last consolidation was at least 24 hours ago. In Codex the
+current session consolidates and writes the result. The pre-write hook reserves
+MCP writes for the main session.
